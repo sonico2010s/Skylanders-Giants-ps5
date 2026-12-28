@@ -1,0 +1,11 @@
+# never publish these: they come from the game's disc
+*.xex
+map.inc
+alchemy_xml.inc
+game/
+dist/
+build/
+.deps/
+out/
+*.dds
+*.at9
