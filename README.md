@@ -39,14 +39,14 @@ wget, curl e il font DejaVu.
 4. `bash probe/build-probe.sh`
 5. In `port/`:
 
-       ./setup-rexglue.sh
-       ./build-core.sh
-       ./build-runtime.sh
-       ./build-xma.sh
-       ./build-gpu.sh
-       ./build-game.sh ../game
-       ./build-app.sh ../game
-       PS5_RADV=/percorso/libvulkan_radeon.ps5.a ./build-title.sh ../game
+       bash setup-rexglue.sh
+       bash build-core.sh
+       bash build-runtime.sh
+       bash build-xma.sh
+       bash build-gpu.sh
+       bash build-game.sh ../game
+       bash build-app.sh ../game
+       PS5_RADV=/percorso/libvulkan_radeon.ps5.a bash build-title.sh ../game
 
 ## Installare sulla PS5
 1. Copia `port/game-title/dist/SGPS00002` in `/data/homebrew/`.
@@ -58,7 +58,7 @@ wget, curl e il font DejaVu.
 ## Trofei
 1. Avvia il gioco una volta, poi copia `SGPS00002/UserData/giants/game/default.xex`
    in `trophies/`.
-2. `trophies/build.sh /percorso/ps5-payload-sdk /percorso/RecompTrophy`
+2. `bash trophies/build.sh /percorso/ps5-payload-sdk /percorso/RecompTrophy`
    (SDK ufficiale [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk)
    recente; la versione 0.50 non conosce il firmware 14.42).
 3. `relay.elf` legge `job.txt`, `trophies.txt`, `unlocked.txt` e `TROPHY.UCP` in
