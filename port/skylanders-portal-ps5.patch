@@ -1,0 +1,131 @@
+diff --git a/src/portal/figure_file.cpp b/src/portal/figure_file.cpp
+index e7e591a..c326808 100644
+--- a/src/portal/figure_file.cpp
++++ b/src/portal/figure_file.cpp
+@@ -161,7 +161,11 @@ std::filesystem::path FigureBackupDir(const std::filesystem::path& file, const s
+   const std::string ext = LowerExtension(rel);
+   rel.replace_extension();
+   if (!ext.empty() && ext != "dump") rel += " (" + ext + ")";
++  #if defined(SKYLANDERS_PS5)
++  return figures_dir.parent_path() / "sky-backups" / rel;
++#else
+   return figures_dir.parent_path() / "Backups" / "Figures" / rel;
++#endif
+ }
+ 
+ std::filesystem::path BackUpFigureFile(const std::filesystem::path& file, const std::filesystem::path& backup_dir,
+@@ -303,9 +307,14 @@ std::filesystem::path UniqueFigurePath(const std::filesystem::path& dir, std::st
+     const std::u8string u8suffix(reinterpret_cast<const char8_t*>(suffix.data()), suffix.size());
+     return dir / std::filesystem::path(base + u8suffix);
+   };
+-  std::filesystem::path candidate = with_suffix(".dump");
++  #if defined(SKYLANDERS_PS5)
++#define NEW_FIGURE_EXT ".sky"  // shared with other programs on the console
++#else
++#define NEW_FIGURE_EXT ".dump"
++#endif
++  std::filesystem::path candidate = with_suffix(NEW_FIGURE_EXT);
+   for (int n = 2; std::filesystem::exists(candidate); ++n) {
+-    candidate = with_suffix(" (" + std::to_string(n) + ").dump");
++    candidate = with_suffix(" (" + std::to_string(n) + ")" NEW_FIGURE_EXT);
+   }
+   return candidate;
+ }
+diff --git a/src/portal/network_figures.cpp b/src/portal/network_figures.cpp
+index c3f35c2..0742aae 100644
+--- a/src/portal/network_figures.cpp
++++ b/src/portal/network_figures.cpp
+@@ -7,6 +7,21 @@
+ 
+ #include "portal/figure_file.h"
+ 
++#include <atomic>
++#ifndef __cpp_lib_atomic_ref
++// The PS5 SDK's C++ library has no std::atomic_ref: the few operations used here.
++namespace std {
++template <class T>
++struct atomic_ref {
++  T& v;
++  explicit atomic_ref(T& value) : v(value) {}
++  T load(memory_order o) const { return __atomic_load_n(&v, int(o)); }
++  void store(T x, memory_order o) const { __atomic_store_n(&v, x, int(o)); }
++  T fetch_add(T x, memory_order o) const { return __atomic_fetch_add(&v, x, int(o)); }
++};
++}  // namespace std
++#endif
++
+ namespace skylanders::portal {
+ 
+ namespace {
+diff --git a/src/portal_rex/menu_draw.cpp b/src/portal_rex/menu_draw.cpp
+index 9b5060f..c420074 100644
+--- a/src/portal_rex/menu_draw.cpp
++++ b/src/portal_rex/menu_draw.cpp
+@@ -254,7 +254,7 @@ void AddFonts(ImFontAtlas* atlas) {
+ #else
+   g_font_title = AddFont(
+       atlas, g_game_fonts.title, "game font: title",
+-      {"fonts/NotoSans-Bold.ttf",
++      {"/app0/fonts/NotoSans-Bold.ttf", "fonts/NotoSans-Bold.ttf",
+        "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+@@ -296,7 +296,7 @@ std::vector<std::string> FindDefaultUiFontPaths(bool bold) {
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"});
+   }
+   return FindFallbackFontPaths(
+-      {"fonts/NotoSans-Regular.ttf",
++      {"/app0/fonts/NotoSans-Regular.ttf", "fonts/NotoSans-Regular.ttf",
+        "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+        "/usr/share/fonts/google-noto/NotoSans-Regular.ttf",
+diff --git a/src/portal_rex/portal_menu.cpp b/src/portal_rex/portal_menu.cpp
+index 06a495c..78879ba 100644
+--- a/src/portal_rex/portal_menu.cpp
++++ b/src/portal_rex/portal_menu.cpp
+@@ -8949,7 +8949,7 @@ class SwapRowOverlay final : public rex::ui::ImGuiDialog {
+     for (const std::filesystem::path& file : {ReadPinnedFrom(user), ReadRecentFrom(user)}) {
+       std::error_code ec;
+       const auto time = std::filesystem::last_write_time(file, ec);
+-      seen += ec ? "-" : std::to_string(time.time_since_epoch().count());
++      seen += ec ? "-" : std::to_string(static_cast<long long>(time.time_since_epoch().count()));
+     }
+     if (on_portal == row.on_portal && seen == row.seen) return;
+     if (!on_portal.empty() && on_portal != row.on_portal) row.changed = now;
+diff --git a/src/portal_rex/portal_menu_input.cpp b/src/portal_rex/portal_menu_input.cpp
+index f17a25c..7529216 100644
+--- a/src/portal_rex/portal_menu_input.cpp
++++ b/src/portal_rex/portal_menu_input.cpp
+@@ -1019,6 +1019,10 @@ void AddWrapped(rex::input::InputSystem& input, bool pollable, bool keyboard = f
+ std::unique_ptr<rex::system::IInputSystem> CreatePortalMenuInputSystem(bool tool_mode) {
+   auto input = std::make_unique<rex::input::InputSystem>(nullptr);
+   menu_input::ApplyControllerBackground();
++#if defined(SKYLANDERS_PS5)
++  // The program adds its own controller driver, wrapped (WrapForPortalMenu).
++  (void)tool_mode;
++#else
+   if (!tool_mode) {
+ #if REX_PLATFORM_WIN32
+     if (REXCVAR_GET(input_backend) == "xinput") {
+@@ -1042,6 +1046,7 @@ std::unique_ptr<rex::system::IInputSystem> CreatePortalMenuInputSystem(bool tool
+   }
+   uint8_t nop_index = tool_mode ? 0 : 1;
+   input->AddDriver(std::make_unique<rex::input::nop::NopInputDriver>(nullptr, nop_index));
++#endif
+   input->SetDeviceAssignment(std::make_unique<TrackingAssignment>());
+   return input;
+ }
+diff --git a/src/portal_rex/portal_rex.cpp b/src/portal_rex/portal_rex.cpp
+index c147cf6..457ae4c 100644
+--- a/src/portal_rex/portal_rex.cpp
++++ b/src/portal_rex/portal_rex.cpp
+@@ -1242,6 +1242,9 @@ void InstallPortal(const std::filesystem::path& default_figures_dir) {
+   rex::kernel::xam::RegisterNonControllerHandler(&g_xam_handler);
+ }
+ 
++// For a program that puts a handler of its own in front (a real portal on the console).
++rex::kernel::xam::NonControllerHandler* EmulatedPortalHandler() { return &g_xam_handler; }
++
+ namespace {
+ 
+ // Extras > Max gold: the figure goes on with the most gold the games allow, in the bytes the game

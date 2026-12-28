@@ -1,0 +1,29 @@
+diff --git a/config.h b/config.h
+index b6a504a..186387c 100644
+--- a/config.h
++++ b/config.h
+@@ -10,7 +10,7 @@
+ #else
+ #include "config_macos_x86_64.h"
+ #endif
+-#elif defined(__gnu_linux__)
++#elif defined(__gnu_linux__) || defined(__PROSPERO__)
+ #if defined(__aarch64__)
+ #include "config_linux_aarch64.h"
+ #else
+@@ -26,4 +26,13 @@
+ #endif
+ #else
+ #error "no config"
+-#endif
+\ No newline at end of file
++#endif
++#if defined(__PROSPERO__)
++/* The Linux list, minus what the console does not have. */
++#undef HAVE_ICONV
++#define HAVE_ICONV 0
++#undef CONFIG_ICONV
++#define CONFIG_ICONV 0
++#undef HAVE_MALLOC_H
++#define HAVE_MALLOC_H 0
++#endif
