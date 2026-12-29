@@ -16,7 +16,7 @@ tienilo per te, non distribuirlo.
 
 ## Non ancora provato o non completo
 - Risoluzione: solo 1x (720p). A 2x e 3x lo schermo si riempie di immagini rotte
-- Musica del titolo nella home: non inclusa
+
 
 ## Comandi nel gioco
 - Touchpad + R1: 30/60 FPS
