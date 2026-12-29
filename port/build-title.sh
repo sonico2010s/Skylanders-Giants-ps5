@@ -18,6 +18,8 @@ printf 'int rex_boot(void);\nint main(void) { return rex_boot(); }\n' > $D/src/m
 S=$PWD/$D/.deps/native/ps5-payload-sdk
 export PS5_PAYLOAD_SDK=$S
 rm -f build/obj-boot/*
+# First: it writes the fonts and pictures in menu/generated that boot/ includes.
+bash menu/build-menu.sh ps5
 for f in boot/*.cpp $T/imgui/{imgui,imgui_draw,imgui_tables,imgui_widgets}.cpp; do
     sh ../probe/tooling/prospero-clang18 -std=c++23 -O2 -DNDEBUG -g0 -fexperimental-library -fexceptions -frtti -fno-char8_t \
         -D_GNU_SOURCE -DFMT_HEADER_ONLY -DSPDLOG_FMT_EXTERNAL -DREX_HAS_VULKAN=1 -DREXGLUE_BUILD_CONFIG=\"Release\" -DREX_HAS_FIDELITYFX_SDK=1 -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS -DSKYLANDERS_PS5 -Imenu/include -Imenu/generated \
@@ -25,7 +27,6 @@ for f in boot/*.cpp $T/imgui/{imgui,imgui_draw,imgui_tables,imgui_widgets}.cpp; 
         -I$T/simde -I$T/tomlplusplus/include -I$T/imgui -I$T/renderdoc -I$T/vulkan-headers/include -I$T/vulkan-memory-allocator/include -I$T/spirv-headers/include \
         -c "$f" -o build/obj-boot/$(basename "${f%.cpp}").o
 done
-bash menu/build-menu.sh ps5
 rm -f $D/lib/*.a
 cp build/libmenu-ps5.a $D/lib/
 "$S/bin/llvm-ar" rcs $D/lib/libboot.a build/obj-boot/*.o

@@ -11,7 +11,7 @@ out=build/obj-menu-$target; mkdir -p $out
 INC="-Imenu/include -Imenu/generated -I$game -I$game/src -I$game/generated/default -I$P/src -I$R/include -I$R -I$R/src
  -I$T/fmt/include -I$T/spdlog/include -I$T/simde -I$T/tomlplusplus/include -I$T/imgui -I$T/renderdoc -I$T/sdl3/include
  -I$T/vulkan-headers/include -I$T/vulkan-memory-allocator/include -I$T/spirv-headers/include -I$T/stb -I$T/aes_128
- -I$T/libmspack/cabextract -I$T/FFmpeg -Ideps/zlib -I$T/disruptorplus/include -I$T/utfcpp/source -I$T/xxHash"
+ -I$T/libmspack/cabextract -I$T/FFmpeg -I../probe/.deps/native/zlib/root/usr/include -I$T/disruptorplus/include -I$T/utfcpp/source -I$T/xxHash"
 DEF="-DSKYLANDERS_PS5 -DSKYLANDERS_GAME_TITLE=\"Skylanders:Giants\" -D_GNU_SOURCE -DFMT_HEADER_ONLY -DSPDLOG_FMT_EXTERNAL
  -DREX_HAS_VULKAN=1 -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS"
 if [[ $target == ps5 ]]; then
@@ -20,7 +20,7 @@ if [[ $target == ps5 ]]; then
     OPT="-O2 -DNDEBUG -g0"; INC="$INC -Ibuild/include -Ibuild/ffmpeg-overlay"
 else
     CXX="clang++-20 -march=x86-64-v3"; CC="clang-20"; AR=ar; OPT="-O1 -g"
-    host=$port/../host; INC="-I$host/stub -I$host/b/include -Ibuild/ffmpeg-overlay $INC"
+    host=$port/../host; INC="-Ideps/zlib -I$host/stub -I$host/b/include -Ibuild/ffmpeg-overlay $INC"
     DEF="$DEF -DREX_HEADLESS_DISPLAY"
 fi
 export CXX CC OPT INC DEF out

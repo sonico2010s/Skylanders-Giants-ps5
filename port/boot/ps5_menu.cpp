@@ -99,7 +99,10 @@ bool ForTheConsole(const skylanders::Setting& setting) {
       "vrr", "discord_presence", "audio_channels", "portal_audio", "portal_mode", "bind_settings",
       "scene_size", "portal_figures_dir", "input_backend", "keybind_preset", "mnk_mode",
       // Direct3D's, or comes out wrong.
-      "swap_post_effect", "render_target_path_d3d12", "d3d12_adapter"};
+      "swap_post_effect", "render_target_path_d3d12", "d3d12_adapter",
+      // Only 1x draws right here (see main.cpp).
+      "resolution_scale", "draw_resolution_scale_x", "draw_resolution_scale_y",
+      "draw_resolution_scale_threshold", "render_target_path_vulkan"};
   if (setting.key_bind || setting.launcher_only)
     return false;
   if (setting.preset && setting.en == "Preset")
@@ -188,19 +191,6 @@ void StartMenus(rex::Runtime& runtime, rex::ui::Presenter* presenter,
   auto pages = giantsrecomp::BuildSettingsPages([] {});
   for (auto& page : pages)
     std::erase_if(page.settings, [](const auto& s) { return !ForTheConsole(s); });
-  // The internal resolution: the console's own, or twice it, not yet right
-  // here. The renderer multiplies by whole numbers only.
-  for (auto& page : pages)
-    for (auto& setting : page.settings)
-      if (setting.cvar == "resolution_scale") {
-        setting.options = {{"1", "1x (720p)", "1x (720p)"},
-                           {"2", "2x (1440p, sperimentale)", "2x (1440p, experimentell)"}};
-        setting.help_en =
-            "Experimental: 2x may draw the picture wrong. Takes effect after closing and "
-            "starting the game again. To go back, choose 1x here.";
-        setting.help_de = setting.help_en;
-        setting.restart = true;
-      }
   std::erase_if(pages, [](const auto& page) {
     return page.settings.empty() || page.en == "Advanced" || page.en == "Mods";
   });

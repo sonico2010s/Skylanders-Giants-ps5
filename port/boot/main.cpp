@@ -327,19 +327,18 @@ extern "C" int rex_boot() {
     if (!rex::cvar::SetFlagAsProgramDefault(name, value))
       say("setting %s left as it is", name);
   }
-  // Internal resolution: 1x, or 2x when chosen in the settings (experimental).
-  // Extra edge smoothing comes out dark here and the larger 3D scene needs
-  // Direct3D, so both stay off whatever the settings file says.
-  const char* scale = rex::cvar::GetFlagByName("resolution_scale") == "1" ? "1" : "2";
-  for (const auto& [name, value] : {std::pair{"resolution_scale", scale},
-                                    std::pair{"draw_resolution_scale_x", scale},
-                                    std::pair{"draw_resolution_scale_y", scale},
+  // 1x only: 2x and 3x filled the screen with broken pictures on the console,
+  // and the larger 3D scene needs Direct3D, so a settings file that asks for
+  // them is overruled.
+  for (const auto& [name, value] : {std::pair{"resolution_scale", "1"},
+                                    std::pair{"draw_resolution_scale_x", "1"},
+                                    std::pair{"draw_resolution_scale_y", "1"},
                                     std::pair{"scene_size", ""},
+                                    std::pair{"render_target_path_vulkan", ""},
                                     std::pair{"swap_post_effect", "none"}}) {
     if (!rex::cvar::SetFlagByName(name, value))
       say("setting %s not set", name);
   }
-  say("internal resolution %sx", scale);
   config.graphics = std::move(graphics);
   config.audio_factory = REX_AUDIO_BACKEND(ps5::AudioSystem);
   config.input_factory = [](bool) -> std::unique_ptr<rex::system::IInputSystem> {

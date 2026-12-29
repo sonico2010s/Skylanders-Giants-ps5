@@ -15,38 +15,27 @@ tienilo per te, non distribuirlo.
 - Trofei PlayStation: installazione con `relay.elf`, notifica durante il gioco con `watcher.elf`
 
 ## Non ancora provato o non completo
-- Risoluzione 2x: sperimentale, può disegnare male. 1,5x non è possibile
+- Risoluzione: solo 1x (720p). A 2x e 3x lo schermo si riempie di immagini rotte
 - Musica del titolo nella home: non inclusa
-- La compilazione da zero a partire da questa cartella non è stata ripetuta
 
 ## Comandi nel gioco
 - Touchpad + R1: 30/60 FPS
 - Touchpad tenuto premuto: portale virtuale
 - Touchpad + L1: impostazioni
 
-## Compilare (Linux)
-Servono clang 18, lld, libclang-rt-18-dev, zlib1g-dev, python3 con Pillow, git,
-wget, curl e il font DejaVu.
+## Compilare (Ubuntu 24.04)
+Serve il tuo `default.xex` (dal disco, Nord America/Europa). Un comando fa tutto:
 
-1. Clona accanto a `probe/` e `port/`:
-   - GiantsRecomp in `game/` (commit `aaad765`, con i submodule), e segui le sue
-     istruzioni fino alla generazione del codice dal tuo `default.xex`
-   - `mihawk-99/PS5_Vulkan` (provato con `7f492b4`) e `PS5_Mesa` (`2577133`)
-   - `mihawk-99/PS5_PayloadSDK` in `PS5_PayloadSDK/`
-2. `git -C game/thirdparty/skylanders-portal apply ../../../port/skylanders-portal-ps5.patch`
-3. Driver Vulkan: in `mihawk-99/PS5_Vulkan`, con `PS5_Mesa` accanto,
-   `tools/build-radv.sh release`
-4. `bash probe/build-probe.sh`
-5. In `port/`:
+    bash build-all.sh /percorso/default.xex
 
-       bash setup-rexglue.sh
-       bash build-core.sh
-       bash build-runtime.sh
-       bash build-xma.sh
-       bash build-gpu.sh
-       bash build-game.sh ../game
-       bash build-app.sh ../game
-       PS5_RADV=/percorso/libvulkan_radeon.ps5.a bash build-title.sh ../game
+Se mancano dei pacchetti, lo script si ferma e stampa il comando per installarli.
+Scarica da solo sorgenti e SDK, quindi servono Internet e parecchio spazio libero
+(tieni almeno 15 GB). Con 2 processori ci ha messo circa 40 minuti.
+Il risultato è `port/game-title/dist/SGPS00002`. Se si interrompe, rilancialo:
+il registro è `build-all.log`. Il `default.xex` di un'altra versione viene rifiutato.
+
+La compilazione è stata provata su un Ubuntu pulito; il programma così ottenuto
+non è ancora stato avviato sulla console. Su Windows con WSL non è provata.
 
 ## Installare sulla PS5
 1. Copia `port/game-title/dist/SGPS00002` in `/data/homebrew/`.
@@ -54,6 +43,15 @@ wget, curl e il font DejaVu.
 3. Avvia il gioco. Le statuine virtuali sono file `.sky` in `/data/sky`.
 
 `icon0.png` in `probe/sce_sys` è un segnaposto: puoi sostituirlo (512x512).
+
+## Installatore da ISO
+`installer/giants-installer.elf` si invia alla porta 9021, come gli altri payload.
+Cerca la ISO del disco sulle chiavette (exFAT) e in `/data`, controlla che sia la
+versione giusta ed estrae i file in `/data/homebrew/SGPS00002/game/`. Se accanto
+alla ISO c'è la tua cartella `SGPS00002` (quella compilata), copia anche il
+programma. L'installatore non contiene file del gioco; la cartella compilata sì,
+quindi **non pubblicarla**. Per compilarlo: `bash installer/build.sh /percorso/ps5-payload-sdk`
+(SDK ufficiale ps5-payload-dev recente).
 
 ## Trofei
 1. Avvia il gioco una volta, poi copia `SGPS00002/UserData/giants/game/default.xex`
