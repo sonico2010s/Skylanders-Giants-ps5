@@ -7,6 +7,18 @@ con grafica tramite [PS5_Vulkan](https://github.com/mihawk-99/PS5_Vulkan).
 Xbox 360 (Nord America/Europa). Il programma che compili contiene codice del gioco:
 tienilo per te, non distribuirlo.
 
+## Il modo semplice: dalla ISO alla cartella del gioco
+Serve un PC (non la PS5), circa 15 GB liberi, internet e la ISO del tuo disco.
+
+- **Windows**: installa una volta Ubuntu (`wsl --install -d Ubuntu-24.04`), poi
+  doppio clic su `Crea gioco.bat` e scegli la ISO.
+- **Ubuntu 24.04**: `bash app/crea-gioco.sh`.
+
+La prima volta installa i programmi, estrae il gioco e lo compila (da mezz'ora in
+su), poi crea `SGPS00002` in questa stessa cartella: copiala sulla PS5 in
+`/data/homebrew/`. Le volte dopo dice che e' gia' pronta. La cartella contiene il
+gioco: **non pubblicarla**.
+
 ## Cosa funziona (provato su una PS5, firmware 14.42)
 - Grafica, audio, controller, salvataggi; primo livello completato
 - Portali fisici USB (versioni PS4 e Xbox) e portale virtuale
@@ -16,7 +28,12 @@ tienilo per te, non distribuirlo.
 
 ## Non ancora provato o non completo
 - Risoluzione: solo 1x (720p). A 2x e 3x lo schermo si riempie di immagini rotte
-
+- Icona e musica della home: se mancano, il gioco le crea al primo avvio da
+  `default.xex` e `level/title.arc` (l'icona e' piccola sul disco, ingrandita
+  risulta un po' sfocata; non ancora provato sulla console). Lo sfondo no: nei
+  file controllati non ce n'e' uno. Codificatore ATRAC9 da
+  [AT9 & AT3 Converter](https://github.com/Brenyd/AT9-AT3_Converter-Linux)
+  (`port/boot/at9_NOTICES.md`)
 
 ## Comandi nel gioco
 - Touchpad + R1: 30/60 FPS
@@ -40,18 +57,10 @@ non è ancora stato avviato sulla console. Su Windows con WSL non è provata.
 ## Installare sulla PS5
 1. Copia `port/game-title/dist/SGPS00002` in `/data/homebrew/`.
 2. Copia tutti i file del disco in `SGPS00002/game/`.
+   Se mancano, il gioco mostra un messaggio che dice dove metterli.
 3. Avvia il gioco. Le statuine virtuali sono file `.sky` in `/data/sky`.
 
 `icon0.png` in `probe/sce_sys` è un segnaposto: puoi sostituirlo (512x512).
-
-## Installatore da ISO
-`installer/giants-installer.elf` si invia alla porta 9021, come gli altri payload.
-Cerca la ISO del disco sulle chiavette (exFAT) e in `/data`, controlla che sia la
-versione giusta ed estrae i file in `/data/homebrew/SGPS00002/game/`. Se accanto
-alla ISO c'è la tua cartella `SGPS00002` (quella compilata), copia anche il
-programma. L'installatore non contiene file del gioco; la cartella compilata sì,
-quindi **non pubblicarla**. Per compilarlo: `bash installer/build.sh /percorso/ps5-payload-sdk`
-(SDK ufficiale ps5-payload-dev recente).
 
 ## Trofei
 1. Avvia il gioco una volta, poi copia `SGPS00002/UserData/giants/game/default.xex`

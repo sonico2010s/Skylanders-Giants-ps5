@@ -3,7 +3,10 @@
 // It loads default.xex, runs the game's code and writes to /app0/rex.log how
 // far it gets.
 #include "giantsrecomp_init.h"
+#include "localization.h"
 #include "ps5_audio.h"
+#include "ps5_home.h"
+#include "ps5_missing.h"
 #include "ps5_menu.h"
 #include "ps5_notice.h"
 #include "ps5_pad.h"
@@ -41,6 +44,7 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <fcntl.h>
 #include <filesystem>
@@ -50,9 +54,36 @@
 extern "C" int rex_boot();
 #if defined(__PROSPERO__)
 extern "C" int sceSystemServiceHideSplashScreen();
+extern "C" int sceSystemServiceParamGetInt(int param, int* value);
 #endif
 
 namespace {
+
+// language = auto reads the locale from LANG, which the console does not set:
+// it is taken from the console's own language.
+void locale_from_console() {
+#if defined(__PROSPERO__)
+  int language = -1;
+  if (sceSystemServiceParamGetInt(1, &language) != 0)  // 1: the system language
+    return;
+  const char* locale = nullptr;
+  switch (language) {
+    case 2: case 22: locale = "fr_FR"; break;
+    case 3: locale = "es_ES"; break;
+    case 4: locale = "de_DE"; break;
+    case 5: locale = "it_IT"; break;
+    case 6: locale = "nl_NL"; break;
+    case 7: case 17: locale = "pt_PT"; break;
+    case 12: locale = "fi_FI"; break;
+    case 13: locale = "sv_SE"; break;
+    case 14: locale = "da_DK"; break;
+    case 15: locale = "no_NO"; break;
+    case 20: locale = "es_MX"; break;
+    default: locale = "en_US"; break;
+  }
+  setenv("LANG", locale, 1);
+#endif
+}
 
 int boot_fd = -1;
 uint8_t* guest_base = nullptr;
@@ -270,24 +301,6 @@ extern "C" int rex_boot() {
   say("logging ready");
 
   const std::filesystem::path game = "/app0/game";
-  // The disc's alchemy.xml, for when it could not be copied over.
-#if __has_include("alchemy_xml.inc")
-  if (std::filesystem::exists(game / "default.xex") && !std::filesystem::exists(game / "alchemy.xml")) {
-    static const char kAlchemy[] =
-#include "alchemy_xml.inc"
-        ;
-    if (FILE* file = fopen((game / "alchemy.xml").c_str(), "wb")) {
-      fwrite(kAlchemy, 1, sizeof(kAlchemy) - 1, file);
-      fclose(file);
-      say("alchemy.xml written to the game folder");
-    }
-  }
-#endif
-  if (!std::filesystem::exists(game / "default.xex")) {
-    say("missing /app0/game/default.xex: copy your disc's files into the game folder");
-    return 1;
-  }
-
   auto runtime = std::make_unique<rex::Runtime>(game, "/app0/user", "", "/app0/user/cache");
   rex::RuntimeConfig config;
   config.kernel_init = rex::kernel::InitializeKernel;
@@ -307,12 +320,37 @@ extern "C" int rex_boot() {
   } else {
     say("screen: no presenter, running without picture");
   }
+  // Without the game's files there is nothing to run: say what to do.
+  if (!std::filesystem::exists(game / "default.xex")) {
+    say("missing /app0/game/default.xex: copy your disc's files into the game folder");
+    rex::FlushLogging();
+    if (presenter && graphics->provider())
+      ps5::ShowMissingGame(*graphics->provider(), *presenter);
+    _exit(0);
+  }
+  // The disc's alchemy.xml, for when it could not be copied over.
+#if __has_include("alchemy_xml.inc")
+  if (std::filesystem::exists(game / "default.xex") && !std::filesystem::exists(game / "alchemy.xml")) {
+    static const char kAlchemy[] =
+#include "alchemy_xml.inc"
+        ;
+    if (FILE* file = fopen((game / "alchemy.xml").c_str(), "wb")) {
+      fwrite(kAlchemy, 1, sizeof(kAlchemy) - 1, file);
+      fclose(file);
+      say("alchemy.xml written to the game folder");
+    }
+  }
+#endif
   // The defaults the desktop build sets for this game (giantsrecomp_app.h):
   // without the first one the GPU leaves textures and draws out.
   // Program defaults: what the player chose in the settings menu wins.
   const std::filesystem::path settings = "/app0/giantsrecomp.toml";
   if (std::filesystem::exists(settings))
     rex::cvar::LoadConfig(settings);
+  // The language chosen in the settings menu, as the game reads it (XGetLanguage
+  // and, for German, Italian and Spain's Spanish, the region hook).
+  locale_from_console();
+  giantsrecomp::ApplyLanguageSetting();
   for (const auto& [name, value] : {std::pair{"gpu_allow_invalid_fetch_constants", "true"},
                                     std::pair{"gpu_native_surfaces", "true"},
                                     std::pair{"gpu_native_surfaces_keep", "D0x2->C0x2"},
@@ -411,6 +449,22 @@ extern "C" int rex_boot() {
       say("trophies: achievement list written");
     else
       say("trophies: achievement list not written");
+    // The home screen's icon and music from the disc, where there are none yet.
+    if (module && data) {
+      const std::string problem =
+          ps5::MakeHomeIcon(runtime->memory()->TranslateVirtual(data), size, "/app0");
+      if (!problem.empty())
+        say("%s", problem.c_str());
+    }
+    std::thread([game] {  // some seconds of work, beside the game
+      try {
+        const std::string problem = ps5::MakeHomeMusic(game, "/app0");
+        if (!problem.empty())
+          say("%s", problem.c_str());
+      } catch (const std::exception& e) {
+        say("musica: %s", e.what());
+      }
+    }).detach();
   }
   // What the game is told about player 1.
   if (auto* input = static_cast<rex::input::InputSystem*>(runtime->input_system())) {

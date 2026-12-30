@@ -115,4 +115,4 @@ PS5_RADV="$root/PS5_Vulkan/.deps/native/radv-release/lib/libvulkan_radeon.ps5.a"
 
 step "fatto"
 echo "La cartella del gioco: $root/port/game-title/dist/SGPS00002"
-echo "Mettila accanto alla tua ISO e usa installer/giants-installer.elf."
+echo "Copia in game/ i file estratti dal tuo disco, poi mettila sulla PS5 in /data/homebrew/."

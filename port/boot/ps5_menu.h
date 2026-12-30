@@ -5,6 +5,7 @@
 #include <rex/input/input_driver.h>
 #include <rex/system/interfaces/input.h>
 
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 
@@ -20,6 +21,9 @@ namespace ps5 {
 // First thing in the program, before any thread: the folder the figure files
 // are in, /data/sky when the title may reach it.
 void ChooseFiguresDir(void (*say)(const char* line));
+
+// The menus' font, for the installation screen too.
+const unsigned char* MenuFont(size_t& size);
 
 // The input system, with no controller yet.
 std::unique_ptr<rex::system::IInputSystem> CreateMenuInput();

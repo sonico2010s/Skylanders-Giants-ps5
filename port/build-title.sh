@@ -24,7 +24,7 @@ for f in boot/*.cpp $T/imgui/{imgui,imgui_draw,imgui_tables,imgui_widgets}.cpp; 
     sh ../probe/tooling/prospero-clang18 -std=c++23 -O2 -DNDEBUG -g0 -fexperimental-library -fexceptions -frtti -fno-char8_t \
         -D_GNU_SOURCE -DFMT_HEADER_ONLY -DSPDLOG_FMT_EXTERNAL -DREX_HAS_VULKAN=1 -DREXGLUE_BUILD_CONFIG=\"Release\" -DREX_HAS_FIDELITYFX_SDK=1 -DIMGUI_DISABLE_DEFAULT_SHELL_FUNCTIONS -DSKYLANDERS_PS5 -Imenu/include -Imenu/generated \
         -I"$game" -I"$game/src" -I"$game/generated/default" -I"$game/thirdparty/skylanders-portal/src" -I$R/include -Ibuild/include -I$R -I$T/fmt/include -I$T/spdlog/include \
-        -I$T/simde -I$T/tomlplusplus/include -I$T/imgui -I$T/renderdoc -I$T/vulkan-headers/include -I$T/vulkan-memory-allocator/include -I$T/spirv-headers/include \
+        -I$T/simde -I$T/tomlplusplus/include -I$T/imgui -I$T/stb -I$T/renderdoc -I$T/vulkan-headers/include -I$T/vulkan-memory-allocator/include -I$T/spirv-headers/include \
         -c "$f" -o build/obj-boot/$(basename "${f%.cpp}").o
 done
 rm -f $D/lib/*.a

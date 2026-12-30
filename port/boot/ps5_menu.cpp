@@ -140,6 +140,11 @@ void ChooseFiguresDir(void (*say)(const char* line)) {
          : "figures: /data/sky is closed to this title, using /app0/data/sky");
 }
 
+const unsigned char* MenuFont(size_t& size) {
+  size = sizeof(kRegular);
+  return kRegular;
+}
+
 std::unique_ptr<rex::system::IInputSystem> CreateMenuInput() {
   return skylanders::CreatePortalMenuInputSystem(false);
 }

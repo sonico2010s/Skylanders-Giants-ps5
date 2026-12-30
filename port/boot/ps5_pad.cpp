@@ -22,6 +22,9 @@ namespace {
 
 constexpr auto kDevice = static_cast<rex::input::DeviceId>(0x50533500);
 std::mutex pad_mutex;
+#if defined(__PROSPERO__)
+int shared_handle = -1;  // the console opens a controller once
+#endif
 
 #if defined(__PROSPERO__)
 // The start of ScePadData, and where "connected" is in it.
@@ -69,7 +72,9 @@ X_STATUS PadDriver::Setup() {
   int user = -1;
   const int found = sceUserServiceGetInitialUser(&user);
   scePadInit();
-  handle_ = scePadOpen(user, 0, 0, nullptr);
+  if (shared_handle < 0)
+    shared_handle = scePadOpen(user, 0, 0, nullptr);
+  handle_ = shared_handle;
   if (handle_ < 0)
     REXLOG_ERROR("pad: open failed {:08X} (user {} {:08X})", uint32_t(handle_), user,
                  uint32_t(found));
